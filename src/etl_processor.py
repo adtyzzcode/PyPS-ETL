@@ -80,6 +80,51 @@ def load_to_sqlite(records: List[EarthquakeRecord], db_path: Path) -> int:
     return inserted
 
 
+def load_to_mysql(valid_records) -> int:
+    import os
+    import pymysql
+    from dotenv import load_dotenv
+
+    load_dotenv()
+    conn = pymysql.connect(
+        host=os.getenv("MYSQL_HOST", "127.0.0.1"),
+        port=int(os.getenv("MYSQL_PORT", "3306")),
+        user=os.getenv("MYSQL_USER", "root"),
+        password=os.getenv("MYSQL_PASSWORD", ""),
+        database=os.getenv("MYSQL_DATABASE", "pyps_etl_dw"),
+        charset="utf8mb4",
+        autocommit=False,
+    )
+    cur = conn.cursor()
+    cur.execute('''
+        CREATE TABLE IF NOT EXISTS bmkg_earthquakes (
+            datetime_utc VARCHAR(64) PRIMARY KEY,
+            magnitude DOUBLE NOT NULL,
+            kedalaman_km DOUBLE NOT NULL,
+            wilayah VARCHAR(255) NOT NULL,
+            koordinat VARCHAR(100),
+            potensi VARCHAR(255)
+        )
+    ''')
+    inserted = 0
+    for rec in valid_records:
+        cur.execute('''
+            INSERT IGNORE INTO bmkg_earthquakes
+            (datetime_utc, magnitude, kedalaman_km, wilayah, koordinat, potensi)
+            VALUES (%s, %s, %s, %s, %s, %s)
+        ''', (
+            rec.datetime_utc,
+            rec.magnitude,
+            rec.kedalaman_km,
+            rec.wilayah,
+            getattr(rec, "koordinat", ""),
+            getattr(rec, "potensi", ""),
+        ))
+        inserted += cur.rowcount
+    conn.commit()
+    conn.close()
+    return inserted
+
 def main():
     if len(sys.argv) < 3:
         console.print("[bold red]Usage:[/bold red] python etl_processor.py <raw_json_path> <sqlite_db_path>")
@@ -101,7 +146,16 @@ def main():
         sys.exit(1)
 
     valid_records, invalid_records = validate_records(raw_quakes)
-    new_rows = load_to_sqlite(valid_records, db_path)
+        import os
+    from dotenv import load_dotenv
+    load_dotenv()
+    db_backend = os.getenv("DB_BACKEND", "sqlite").lower()
+    if db_backend == "mysql":
+        new_rows = load_to_mysql(valid_records)
+        target_label = f"MySQL ({os.getenv('MYSQL_HOST', '127.0.0.1')}/{os.getenv('MYSQL_DATABASE', 'pyps_etl_dw')})"
+    else:
+        new_rows = load_to_sqlite(valid_records, db_path)
+        target_label = str(db_path)
 
     table = Table(title="PyPS-ETL Data Quality & Ingestion Report")
     table.add_column("Metric", style="cyan")
@@ -110,7 +164,7 @@ def main():
     table.add_row("Passed Schema Validation (Pydantic)", str(len(valid_records)))
     table.add_row("Failed Quality Check", str(len(invalid_records)))
     table.add_row("New Rows Inserted to SQLite", str(new_rows))
-    table.add_row("Target Database", str(db_path))
+    table.add_row("Target Database", target_label)
     console.print(table)
 
     preview = Table(title="Top 5 Validated Records Preview")
@@ -132,4 +186,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
