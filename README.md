@@ -10,3 +10,4 @@ Pipeline ETL lintas-bahasa menggunakan PowerShell sebagai orkestrator dan Python
 
 ## Terminal Preview
 ![PyPS-ETL Demo](assets/demo.png)
+
