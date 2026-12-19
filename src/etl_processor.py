@@ -146,7 +146,7 @@ def main():
         sys.exit(1)
 
     valid_records, invalid_records = validate_records(raw_quakes)
-        import os
+    import os
     from dotenv import load_dotenv
     load_dotenv()
     db_backend = os.getenv("DB_BACKEND", "sqlite").lower()
@@ -186,5 +186,6 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
 
