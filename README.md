@@ -8,6 +8,3 @@ Pipeline ETL lintas-bahasa menggunakan PowerShell sebagai orkestrator dan Python
 - Load & Deduplication (SQLite): Penyimpanan idempoten berbasis DateTime UTC sebagai Primary Key.
 - Testing & Scheduling: Unit test dengan pytest dan otomatisasi jadwal harian via Windows Task Scheduler.
 
-## Terminal Preview
-![PyPS-ETL Demo](assets/demo.png)
-
