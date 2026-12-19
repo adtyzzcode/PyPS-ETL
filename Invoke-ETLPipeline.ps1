@@ -29,7 +29,7 @@ try {
 
     # 2. TRANSFORM & LOAD: Jalankan validasi Pydantic & simpan ke SQLite
     Write-Log "Menjalankan validasi Pydantic dan load ke SQLite..."
-    python ".\src\etl_processor.py" $rawFile $DbPath
+    .\.venv\Scripts\python.exe ".\src\etl_processor.py" $rawFile $DbPath
 
     if ($LASTEXITCODE -ne 0) {
         throw "Proses Python gagal dengan exit code $LASTEXITCODE"
@@ -41,4 +41,5 @@ catch {
     Write-Log "Pipeline gagal: $_" "ERROR"
     exit 1
 }
+
 
